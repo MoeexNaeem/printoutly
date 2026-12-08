@@ -10,7 +10,11 @@
  *
  * Deploys after that: bash scripts/deploy.sh
  */
-const PORT = Number(process.env.PORT) || 4800
+// The port setup.sh chose (it saves it in .port when 4800 is taken on the server).
+const fs = require('fs')
+const path = require('path')
+const savedPort = (() => { try { return Number(fs.readFileSync(path.join(__dirname, '.port'), 'utf8').trim()) } catch { return 0 } })()
+const PORT = Number(process.env.PORT) || savedPort || 4800
 const INSTANCES = Number(process.env.PM2_INSTANCES) || 2
 
 module.exports = {

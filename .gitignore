@@ -43,3 +43,6 @@ next-env.d.ts
 
 # local logs
 *.log
+
+# port chosen by scripts/server/setup.sh on the server
+/.port

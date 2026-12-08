@@ -70,7 +70,7 @@ say "2/7 Settings (.env.local)"
 if [ -f .env.local ]; then
   echo "Keeping the existing $APP_DIR/.env.local"
 else
-  echo "Open D:\\LET RANK\\Printoutly other domains\\printoutly.com\\.env.server on your PC, copy ALL of it,"
+  echo "Open D:\LET RANK\printoutly\.env.server on your PC, copy ALL of it,"
   echo "paste it here, then press Enter and Ctrl+D."
   umask 077
   cat > .env.local.tmp </dev/tty
@@ -84,9 +84,18 @@ grep -qE '^ETSY_API_KEY=.+' .env.local || warn "ETSY_API_KEY is empty: the site 
 
 # ---------------------------------------------------------------- 3. build + run
 say "3/7 Building and starting (a few minutes)"
-if ss -ltnH "sport = :$PORT" 2>/dev/null | grep -q . && ! pm2 describe "$APP" >/dev/null 2>&1; then
-  die "Port $PORT is already used by another program."
+# A port chosen on an earlier run is kept. If 4800 belongs to another program, the
+# first free port from 4801 on is used and saved in .port (ecosystem.config.cjs and
+# deploy.sh read it).
+[ -s .port ] && PORT=$(tr -dc 0-9 < .port)
+port_busy() { ss -ltnH "sport = :$1" 2>/dev/null | grep -q .; }
+if port_busy "$PORT" && ! pm2 describe "$APP" >/dev/null 2>&1; then
+  OLD=$PORT
+  for P in $(seq 4801 5999); do port_busy "$P" || { PORT=$P; break; }; done
+  [ "$PORT" = "$OLD" ] && die "No free port between 4801 and 5999."
+  echo "Port $OLD is used by another program: using port $PORT instead."
 fi
+echo "$PORT" > .port
 bash scripts/deploy.sh
 pm2 startup systemd -u root --hp /root >/dev/null 2>&1 || warn "Could not enable PM2 start-on-boot (run: pm2 startup)."
 pm2 save >/dev/null

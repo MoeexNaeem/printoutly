@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy printoutly.com with (almost) no downtime. Same method as printoutly.com:
+# Deploy printoutly.com with (almost) no downtime. Same method as rankkw.com:
 # the new build goes into .next-build while the live site keeps serving .next;
 # only a complete build is swapped in, then the workers restart and a health
 # check runs. A build that does not come up healthy is rolled back by itself.
@@ -11,7 +11,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 APP=printoutly
-PORT=${PORT:-4800}
+# The port setup.sh chose (saved in .port when 4800 was taken), else 4800.
+PORT=${PORT:-$(cat .port 2>/dev/null || echo 4800)}
 HEALTH="http://127.0.0.1:${PORT}/api/health"
 
 echo "==> Pulling latest code"
